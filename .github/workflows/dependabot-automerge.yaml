@@ -1,0 +1,43 @@
+name: Dependabot auto-merge
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: dependabot-automerge
+
+jobs:
+  merge:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ vars.DEPENDABOT_AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPENDABOT_AUTOMERGE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            portfolio
+            excaliclip
+            hono-slack-verify
+          permission-checks: read
+          permission-pull-requests: read
+          permission-contents: write
+
+      - uses: kitsuyaazuma/dependabot-automerge@389afe2e84330e6d6108ae3dd13b33ee2b012ca2 # v0.2.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          repositories: |
+            kitsuyaazuma/portfolio
+            kitsuyaazuma/excaliclip
+            kitsuyaazuma/hono-slack-verify
+          allowed-update-types: minor patch
